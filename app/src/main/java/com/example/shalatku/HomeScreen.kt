@@ -3,6 +3,7 @@ package com.example.shalatku
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,15 +34,24 @@ fun HomeScreen(
     selectedDay: Int,
     onSelectDay: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    expanded: Boolean = false
+    expanded: Boolean = false,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    reminder: String? = null,
+    onLoad: () -> Unit = {},
+    onLoadWithError: () -> Unit = {},
+    onCancel: () -> Unit = {}
 ) {
+    val loadSection: @Composable () -> Unit = {
+        LoadSection(isLoading, errorMessage, reminder, onLoad, onLoadWithError, onCancel)
+    }
     if (expanded) {
         Row(modifier) {
-            PrayerList(prayers, selectedDay, onSelectDay, Modifier.weight(1f))
+            PrayerList(prayers, selectedDay, onSelectDay, loadSection, Modifier.weight(1f))
             QiblaPlaceholder(Modifier.weight(1f).fillMaxHeight().padding(16.dp))
         }
     } else {
-        PrayerList(prayers, selectedDay, onSelectDay, modifier)
+        PrayerList(prayers, selectedDay, onSelectDay, loadSection, modifier)
     }
 }
 
@@ -48,6 +60,7 @@ private fun PrayerList(
     prayers: List<Prayer>,
     selectedDay: Int,
     onSelectDay: (Int) -> Unit,
+    loadSection: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -63,6 +76,9 @@ private fun PrayerList(
             HeroCard(sampleDays.getOrNull(selectedDay), Modifier.padding(horizontal = 16.dp))
         }
         item {
+            loadSection()
+        }
+        item {
             Text(
                 "Today's prayer times",
                 style = MaterialTheme.typography.titleMedium,
@@ -71,6 +87,38 @@ private fun PrayerList(
         }
         items(prayers, key = { it.name }) { prayer ->
             PrayerCard(prayer, Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+// Load / Load (fail) / Cancel controls, plus loading, error and reminder feedback.
+@Composable
+private fun LoadSection(
+    isLoading: Boolean,
+    errorMessage: String?,
+    reminder: String?,
+    onLoad: () -> Unit,
+    onLoadWithError: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onLoad) { Text("Load") }
+            Button(onClick = onLoadWithError) { Text("Load (fail)") }
+            Button(onClick = onCancel) { Text("Cancel") }
+        }
+        if (isLoading) {
+            CircularProgressIndicator()
+        }
+        errorMessage?.let { msg ->
+            Text("Error: $msg", color = MaterialTheme.colorScheme.error)
+        }
+        reminder?.let { r ->
+            Text(r, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import retrofit2.HttpException
 
 class PrayerRepository {
 
@@ -23,7 +24,10 @@ class PrayerRepository {
 
     suspend fun getReminder(): String =
         withContext(Dispatchers.IO) {
-            delay(1000L) // a second, independent slow call
-            "Reminder: don't forget to recite Al-Fatihah with presence of heart."
+            try {
+                RetrofitClient.api.getReminder(1).title
+            } catch (e: HttpException) {
+                throw IOException("Server error: ${e.code()}")
+            }
         }
 }

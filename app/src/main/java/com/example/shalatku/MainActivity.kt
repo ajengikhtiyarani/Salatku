@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.shalatku.data.DatabaseProvider
 import com.example.shalatku.data.SalatKuSettingsRepository
+import com.example.shalatku.data.LocationProvider
 
 // Material "expanded" width breakpoint (M11): at this width or more, Home shows two panes.
 private const val EXPANDED_WIDTH_DP = 840
@@ -58,8 +59,9 @@ fun ShalatkuApp() {
         factory = viewModelFactory {
             initializer {
                 SalatKuViewModel(
-                    DatabaseProvider.getDatabase(context).prayerLogDao(),
-                    SalatKuSettingsRepository(context)
+                    dao = DatabaseProvider.getDatabase(context).prayerLogDao(),
+                    settingsRepository = SalatKuSettingsRepository(context),
+                    locationProvider = LocationProvider(context)
                 )
             }
         }
@@ -123,9 +125,12 @@ fun ShalatkuApp() {
                     isLoading = uiState.isLoading,
                     errorMessage = uiState.errorMessage,
                     reminder = uiState.reminder,
+                    qiblaDirection = uiState.qiblaDirection,
                     onLoad = { viewModel.onEvent(SalatKuEvent.PrayersLoadRequested) },
                     onLoadWithError = { viewModel.onEvent(SalatKuEvent.PrayersLoadRequestedWithFailure) },
-                    onCancel = { viewModel.onEvent(SalatKuEvent.PrayersLoadCancelled) }
+                    onCancel = { viewModel.onEvent(SalatKuEvent.PrayersLoadCancelled) },
+                    onLoadQibla = { viewModel.onEvent(SalatKuEvent.QiblaLoadRequested) }
+
                 )
             }
             composable<Tracker> {

@@ -16,10 +16,12 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
 import com.example.shalatku.data.SalatKuSettingsRepository
+import com.example.shalatku.data.LocationProvider
 
 class SalatKuViewModel(
     private val dao: PrayerLogDao,
     private val settingsRepository: SalatKuSettingsRepository,
+    private val locationProvider: LocationProvider,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
@@ -58,6 +60,7 @@ class SalatKuViewModel(
             SalatKuEvent.PrayersLoadRequested -> loadPrayers()
             SalatKuEvent.PrayersLoadRequestedWithFailure -> loadPrayers(shouldFail = true)
             SalatKuEvent.PrayersLoadCancelled -> cancelLoading()
+            SalatKuEvent.QiblaLoadRequested -> loadQibla()
         }
     }
 
@@ -68,8 +71,14 @@ class SalatKuViewModel(
             try {
                 coroutineScope {
                     val prayersDeferred = async {
-                        if (shouldFail) repository.getPrayersWithFailure()
-                        else repository.getPrayers()
+                        if (shouldFail) {
+                            // Tombol tes error tetap memakai simulasi gagal
+                            repository.getPrayersWithFailure()
+                        } else {
+                            // Tahap 4: jadwal asli dari AlAdhan API
+                            val (lat, lng) = locationProvider.getLastLocation()
+                            repository.getPrayersFromApi(lat, lng)
+                        }
                     }
                     val reminderDeferred = async { repository.getReminder() }
                     val prayers = prayersDeferred.await()
@@ -87,6 +96,17 @@ class SalatKuViewModel(
     private fun cancelLoading() {
         loadJob?.cancel()
         _uiState.update { it.copy(isLoading = false) }
+    }
+    private fun loadQibla() {
+        viewModelScope.launch {
+            try {
+                val (lat, lng) = locationProvider.getLastLocation()
+                val direction = repository.getQiblaDirection(lat, lng)
+                _uiState.update { it.copy(qiblaDirection = direction, errorMessage = null) }
+            } catch (e: IOException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
     }
 
     // Hanya menulis ke Room. Tampilan berubah sendiri lewat init{} di atas.

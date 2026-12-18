@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.example.shalatku.ui.theme.ShalatkuTheme
 
 // Stateless. `expanded` is an M11 detail: false = one column, true = list + Qibla placeholder.
@@ -38,12 +39,17 @@ fun HomeScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null,
     reminder: String? = null,
+    qiblaDirection: Double? = null,
     onLoad: () -> Unit = {},
     onLoadWithError: () -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    onLoadQibla: () -> Unit = {}
 ) {
     val loadSection: @Composable () -> Unit = {
-        LoadSection(isLoading, errorMessage, reminder, onLoad, onLoadWithError, onCancel)
+        LoadSection(
+            isLoading, errorMessage, reminder, qiblaDirection,
+            onLoad, onLoadWithError, onCancel, onLoadQibla
+        )
     }
     if (expanded) {
         Row(modifier) {
@@ -97,9 +103,11 @@ private fun LoadSection(
     isLoading: Boolean,
     errorMessage: String?,
     reminder: String?,
+    qiblaDirection: Double?,
     onLoad: () -> Unit,
     onLoadWithError: () -> Unit,
     onCancel: () -> Unit,
+    onLoadQibla: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -111,6 +119,7 @@ private fun LoadSection(
             Button(onClick = onLoadWithError) { Text("Load (fail)") }
             Button(onClick = onCancel) { Text("Cancel") }
         }
+        Button(onClick = onLoadQibla) { Text("Cari Arah Kiblat") }
         if (isLoading) {
             CircularProgressIndicator()
         }
@@ -119,6 +128,9 @@ private fun LoadSection(
         }
         reminder?.let { r ->
             Text(r, style = MaterialTheme.typography.bodySmall)
+        }
+        qiblaDirection?.let { degrees ->
+            Text("Qibla direction: ${degrees.roundToInt()}° from true North")
         }
     }
 }

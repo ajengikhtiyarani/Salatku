@@ -2,6 +2,8 @@ package com.example.shalatku
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.shalatku.data.PrayerLogDao
+import com.example.shalatku.data.PrayerLogEntry
 import com.example.shalatku.data.PrayerRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -12,8 +14,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.LocalDate
 
 class SalatKuViewModel(
+    private val dao: PrayerLogDao,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
@@ -21,6 +25,19 @@ class SalatKuViewModel(
     val uiState: StateFlow<SalatKuUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+
+    private val today: String
+        get() = LocalDate.now().toString()
+
+    // Room adalah satu-satunya sumber donePrayers.
+    init {
+        viewModelScope.launch {
+            dao.observeByDate(today).collect { entries ->
+                val done = entries.filter { it.isDone }.map { it.prayerName }
+                _uiState.update { it.copy(donePrayers = done) }
+            }
+        }
+    }
 
     // M13 CP3: the one public entry point.
     fun onEvent(event: SalatKuEvent) {
@@ -65,19 +82,22 @@ class SalatKuViewModel(
         _uiState.update { it.copy(isLoading = false) }
     }
 
+    // Hanya menulis ke Room. Tampilan berubah sendiri lewat init{} di atas.
     private fun togglePrayer(name: String) {
-        _uiState.update { state ->
-            val done = if (name in state.donePrayers) {
-                state.donePrayers - name
-            } else {
-                state.donePrayers + name
-            }
-            state.copy(donePrayers = done)
+        val isCurrentlyDone = name in _uiState.value.donePrayers
+        viewModelScope.launch {
+            dao.upsert(
+                PrayerLogEntry(
+                    prayerName = name,
+                    date = today,
+                    isDone = !isCurrentlyDone
+                )
+            )
         }
     }
 
     private fun clearPrayers() {
-        _uiState.update { it.copy(donePrayers = emptyList()) }
+        viewModelScope.launch { dao.clearDate(today) }
     }
 
     private fun selectDay(index: Int) {

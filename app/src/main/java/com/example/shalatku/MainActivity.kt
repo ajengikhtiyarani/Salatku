@@ -29,6 +29,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.shalatku.ui.theme.ShalatkuTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.shalatku.data.DatabaseProvider
 
 // Material "expanded" width breakpoint (M11): at this width or more, Home shows two panes.
 private const val EXPANDED_WIDTH_DP = 840
@@ -47,7 +51,15 @@ class MainActivity : ComponentActivity() {
 
 // Only this composable knows the ViewModel. Screens get values and lambdas.
 @Composable
-fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
+fun ShalatkuApp() {
+    val context = LocalContext.current.applicationContext
+    val viewModel: SalatKuViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                SalatKuViewModel(DatabaseProvider.getDatabase(context).prayerLogDao())
+            }
+        }
+    )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val expanded = LocalConfiguration.current.screenWidthDp >= EXPANDED_WIDTH_DP
 

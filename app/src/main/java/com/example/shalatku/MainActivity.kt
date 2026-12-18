@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.shalatku.data.DatabaseProvider
+import com.example.shalatku.data.SalatKuSettingsRepository
 
 // Material "expanded" width breakpoint (M11): at this width or more, Home shows two panes.
 private const val EXPANDED_WIDTH_DP = 840
@@ -56,7 +57,10 @@ fun ShalatkuApp() {
     val viewModel: SalatKuViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                SalatKuViewModel(DatabaseProvider.getDatabase(context).prayerLogDao())
+                SalatKuViewModel(
+                    DatabaseProvider.getDatabase(context).prayerLogDao(),
+                    SalatKuSettingsRepository(context)
+                )
             }
         }
     )
